@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Réservation de table</title>
+    <style>
+    /* -------------------------------------- */
+    /* GLOBAL & STRUCTURE */
+    /* -------------------------------------- */
+    body {
+        font-family: 'Arial', sans-serif;
+        background-color: #f8f8f8;
+        color: #333;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        min-height: 100vh;
+    }
+
+    .container {
+        width: 100%;
+        max-width: 650px;
+        background-color: #ffffff;
+        padding: 40px;
+        margin: 30px 15px;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+        text-align: center;
+        color: #C62828; /* Couleur rouge pour le titre */
+        margin-bottom: 30px;
+        font-size: 2em;
+    }
+
+    /* -------------------------------------- */
+    /* FORMULAIRE & FIELDSET */
+    /* -------------------------------------- */
+    fieldset {
+        border: 1px solid #ddd;
+        padding: 20px;
+        margin-bottom: 25px;
+        border-radius: 8px;
+    }
+
+    legend {
+        font-size: 1.2em;
+        font-weight: bold;
+        color: #C62828;
+        padding: 0 10px;
+    }
+
+    .form-group {
+        margin-bottom: 15px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    label {
+        margin-bottom: 5px;
+        font-weight: bold;
+        color: #555;
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    input[type="email"],
+    input[type="number"],
+    input[type="date"],
+    select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        box-sizing: border-box; /* Assure que le padding n'augmente pas la taille totale */
+        transition: border-color 0.3s;
+        font-size: 1em;
+    }
+
+    input:focus,
+    select:focus {
+        border-color: #C62828;
+        outline: none;
+        box-shadow: 0 0 5px rgba(198, 40, 40, 0.3);
+    }
+
+    /* -------------------------------------- */
+    /* BOUTON & MESSAGES */
+    /* -------------------------------------- */
+    button[type="submit"] {
+        width: 100%;
+        padding: 15px;
+        background-color: #C62828;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-size: 1.1em;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background-color 0.3s, transform 0.1s;
+        margin-top: 10px;
+    }
+
+    button[type="submit"]:hover {
+        background-color: #A32020;
+    }
+
+    button[type="submit"]:active {
+        transform: scale(0.99);
+    }
+
+    #message {
+        text-align: center;
+        margin-top: 15px;
+        padding: 10px;
+        border-radius: 4px;
+        font-weight: bold;
+        min-height: 20px;
+    }
+
+    /* -------------------------------------- */
+    /* LIEN DE STATUT */
+    /* -------------------------------------- */
+    .status-link {
+        display: block;
+        text-align: center;
+        margin-top: 25px;
+        color: #007bff;
+        text-decoration: none;
+        padding: 10px;
+        border: 1px solid #007bff;
+        border-radius: 6px;
+        transition: background-color 0.3s, color 0.3s;
+    }
+
+    .status-link:hover {
+        background-color: #007bff;
+        color: white;
+    }
+</style>
+    </head>
+<body>
+
+    <div class="container">
+        <h1>🍽️ Réservez et Payez en ligne</h1>
+        
+        <form id="reservationForm" action="reservation.php" method="POST">
+            
+            <fieldset>
+                <legend>Vos coordonnées</legend>
+                <div class="form-group">
+                    <label for="prenom">Prénom :</label>
+                    <input type="text" id="prenom" name="prenom" required>
+                </div>
+                <div class="form-group">
+                    <label for="nom">Nom :</label>
+                    <input type="text" id="nom" name="nom" required>
+                </div>
+                <div class="form-group">
+                    <label for="telephone">Téléphone :</label>
+                    <input type="tel" id="telephone" name="telephone" pattern="[0-9]{8,15}" title="Entrez un numéro de téléphone valide" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email :</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Détails de la réservation</legend>
+                <div class="form-group">
+                    <label for="nb_personnes">Nombre de personnes (max 10) :</label>
+                    <input type="number" id="nb_personnes" name="nb_personnes" min="1" max="10" value="2" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="date_reservation">Date :</label>
+                    <input type="date" id="date_reservation" name="date_reservation" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="heure_reservation">Heure :</label>
+                    <select id="heure_reservation" name="heure_reservation" required>
+                    </select>
+                </div>
+            </fieldset>
+
+            <button type="submit">Passer à la Commande et au Paiement</button>
+            <p id="message"></p>
+        </form>
+
+        <a href="statuts.php" class="status-link">Voir les disponibilités et statuts des réservations</a>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const dateInput = document.getElementById('date_reservation');
+            const timeSelect = document.getElementById('heure_reservation');
+            const reservationForm = document.getElementById('reservationForm');
+            const messageElement = document.getElementById('message');
+
+            // 1. Génération des heures de réservation (10h00, 12h00, ..., 00h00)
+            const availableHours = [];
+            for (let h = 10; h <= 24; h += 2) {
+                const hour = h % 24;
+                const formattedHour = (hour < 10 ? '0' : '') + hour + ':00:00'; // Format TIME SQL
+                const displayHour = (hour === 0 ? '00' : hour < 10 ? '0' : '') + hour + ':00'; // Format affichage
+                availableHours.push({ value: formattedHour, text: displayHour });
+            }
+
+            availableHours.forEach(time => {
+                const option = document.createElement('option');
+                option.value = time.value;
+                option.textContent = time.text;
+                timeSelect.appendChild(option);
+            });
+
+            // 2. Limites de date (pas dans le passé, pas après une semaine)
+            const today = new Date();
+            const oneWeekLater = new Date();
+            oneWeekLater.setDate(today.getDate() + 7);
+
+            const formatDate = (date) => {
+                const yyyy = date.getFullYear();
+                const mm = String(date.getMonth() + 1).padStart(2, '0');
+                const dd = String(date.getDate()).padStart(2, '0');
+                return `${yyyy}-${mm}-${dd}`;
+            };
+
+            dateInput.min = formatDate(today);
+            dateInput.max = formatDate(oneWeekLater);
+            dateInput.value = formatDate(today);
+
+            // 3. Validation JavaScript (inclut la règle des 5 heures)
+            reservationForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                messageElement.textContent = '';
+                
+                const selectedDate = dateInput.value;
+                const selectedTime = timeSelect.value;
+                
+                const now = new Date();
+                const reservationDateTime = new Date(`${selectedDate}T${selectedTime}`);
+                const diffHours = (reservationDateTime - now) / (1000 * 60 * 60);
+
+                if (diffHours < 5) {
+                    messageElement.textContent = "⚠️ La réservation doit être faite au moins 5 heures à l'avance.";
+                    messageElement.style.color = 'red';
+                    return;
+                }
+
+                // Si tout est bon, soumettre le formulaire au script PHP
+                reservationForm.submit();
+            });
+        });
+    </script>
+</body>
+</html>
